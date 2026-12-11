@@ -31,3 +31,12 @@ ORDER BY order_year;
 -- 6. Send the cooks home... data is still safe
 ALTER WAREHOUSE demo_wh SUSPEND;
 SHOW TABLES IN SCHEMA learn_db.sales;
+
+
+-- -----------------------------------------------------
+-- CLEANUP (optional: remove the -- and run when you're done)
+-- Tip: keep demo_wh if you're following the series.
+--      Episode 4 uses it to watch another warehouse.
+-- -----------------------------------------------------
+-- DROP DATABASE  IF EXISTS learn_db;
+-- DROP WAREHOUSE IF EXISTS demo_wh;

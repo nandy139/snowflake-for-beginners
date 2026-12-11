@@ -1,5 +1,5 @@
 -- Snowflake for Beginners · Episode 4 · Multi-cluster warehouses
--- Reconstructed from the screen recording (worksheet "ep_4_multi_cluster.sql").
+-- YouTube: https://www.youtube.com/@Nandytech
 -- Needs Enterprise edition or higher (a free trial can choose Enterprise).
 -- Uses Snowflake's built-in sample data (SNOWFLAKE_SAMPLE_DATA.TPCH_SF100).
 
@@ -61,12 +61,13 @@ FROM snowflake_sample_data.tpch_sf100.lineitem
 GROUP BY l_shipmode
 ORDER BY late_pct DESC;
 
--- (In the demo: select the three dashboard queries and run them together,
---  then watch from a second worksheet, EP_4_WATCH.sql, below.)
+-- TIP: select all three dashboard queries and run them together.
+--      While they run, open a second worksheet and use the WATCH section
+--      at the bottom of this file to see clusters start and queries queue.
 
 -- Put the buffet to sleep first, so changes cost nothing
 SHOW WAREHOUSES LIKE 'BUFFET_WH';
-ALTER WAREHOUSE buffet_wh SUSPEND;   -- errors if it is already suspended (as in the demo)
+ALTER WAREHOUSE buffet_wh SUSPEND;   -- if it's already asleep you'll get an error: that's fine, carry on
 
 -- Economy policy: saves credits, may queue longer
 ALTER WAREHOUSE buffet_wh SET SCALING_POLICY = 'ECONOMY';
@@ -80,9 +81,16 @@ FROM TABLE(RESULT_SCAN(LAST_QUERY_ID()));
 
 
 -- ============================================================================
--- Second worksheet: EP_4_WATCH.sql (run while the three dashboards are running)
+-- WATCH (run in a second worksheet while the three dashboards are running)
 -- ============================================================================
-USE WAREHOUSE demo_wh;   -- your Ep1 warehouse, so watching doesn't join the crowd
+USE WAREHOUSE demo_wh;   -- created in Episode 1 (any other warehouse works), so watching doesn't join the crowd
 SHOW WAREHOUSES LIKE 'BUFFET_WH';
 SELECT "name", "state", "started_clusters", "running", "queued"
 FROM TABLE(RESULT_SCAN(LAST_QUERY_ID()));
+
+
+-- ============================================================================
+-- CLEANUP (remove the -- and run when you're done)
+-- ============================================================================
+-- DROP WAREHOUSE IF EXISTS buffet_wh;
+-- ALTER SESSION UNSET USE_CACHED_RESULT;

@@ -10,7 +10,7 @@
 --
 -- Remember: The manager plans. The cooks cook. The storeroom stores.
 --
--- Safe to run on a free trial. Cleanup SQL is at the bottom.
+-- Cleanup SQL is at the bottom.
 -- =====================================================
 
 
@@ -82,7 +82,7 @@ SHOW WAREHOUSES;
 -- Give the cooks a job
 USE WAREHOUSE finance_wh;
 
--- Start with an empty shelf (removes the test row, if it got in earlier)
+-- Start with an empty shelf (makes the script safe to run again)
 TRUNCATE TABLE ep2_demo.shop.sales;
 
 -- Load 10 sales orders from 4 cities
@@ -196,7 +196,7 @@ SHOW WAREHOUSES LIKE 'FINANCE_WH';
 
 
 -- -----------------------------------------------------
--- CLEANUP (run when you're done, so nothing is left behind)
+-- CLEANUP (remove the -- and run when you're done, so nothing is left behind)
 -- -----------------------------------------------------
 -- DROP DATABASE  IF EXISTS ep2_demo;
 -- DROP WAREHOUSE IF EXISTS finance_wh;

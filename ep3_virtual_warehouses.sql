@@ -1,5 +1,6 @@
 -- Snowflake for Beginners · Episode 3 · Virtual warehouses
--- Reconstructed from the screen recording (free trial account, Snowflake sample data).
+-- YouTube: https://www.youtube.com/@Nandytech
+-- Safe to run on a Snowflake free trial. Uses Snowflake's free sample data.
 
 -- STEP 1: Use the right role
 -- SYSADMIN is the role meant for creating warehouses.
@@ -31,7 +32,7 @@ GROUP  BY l_returnflag, l_linestatus
 ORDER  BY l_returnflag, l_linestatus;
 
 -- STEP 6: Prove it woke up by itself
-SHOW WAREHOUSES LIKE 'demo_ep_3_wh';
+SHOW WAREHOUSES LIKE 'DEMO_EP_3_WH';
 
 -- STEP 7: Resize while it's running -> Small (2 credits/hour)
 ALTER WAREHOUSE demo_ep_3_wh SET WAREHOUSE_SIZE = SMALL;
@@ -54,3 +55,10 @@ SHOW WAREHOUSES LIKE 'DEMO_EP_3_WH';
 ALTER WAREHOUSE DEMO_EP_3_WH RESUME IF SUSPENDED;  -- no error if already running
 ALTER WAREHOUSE DEMO_EP_3_WH SUSPEND;
 SHOW WAREHOUSES LIKE 'DEMO_EP_3_WH';
+
+
+-- -----------------------------------------------------
+-- CLEANUP (remove the -- and run when you're done)
+-- -----------------------------------------------------
+-- DROP WAREHOUSE IF EXISTS demo_ep_3_wh;
+-- ALTER SESSION UNSET USE_CACHED_RESULT;
