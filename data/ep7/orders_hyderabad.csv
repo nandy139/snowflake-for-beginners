@@ -1,0 +1,5 @@
+order_id,order_date,customer_name,city,item,quantity,unit_price,is_paid
+2001,2026-11-07,Ravi,Hyderabad,Basmati Rice 5kg,1,650.00,true
+2002,2026-11-07,Kiran,Hyderabad,Sugar 1kg,3,48.00,true
+2003,2026-11-07,Lakshmi,Hyderabad,Toor Dal 1kg,2,160.00,false
+2004,2026-11-07,Imran,Hyderabad,Tea Powder 500g,1,275.00,true

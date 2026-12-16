@@ -1,0 +1,5 @@
+order_id,order_date,customer_name,city,item,quantity,unit_price,is_paid
+2009,2026-11-07,Meena,Pune,Atta 10kg,1,420.00,true
+2010,2026-11-07,Rahul,Pune,Sugar 1kg,two,48.00,true
+2011,2026-11-31,Sneha,Pune,Toor Dal 1kg,2,160.00,true
+2012,2026-11-07,Amit,Pune,Milk 1L,3,62.00,true

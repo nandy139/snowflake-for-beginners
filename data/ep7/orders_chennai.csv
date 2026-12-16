@@ -1,0 +1,5 @@
+order_id,order_date,customer_name,city,item,quantity,unit_price,is_paid
+2005,2026-11-07,Priya,Chennai,Milk 1L,4,62.00,true
+2006,2026-11-07,Suresh,Chennai,Atta 10kg,1,420.00,true
+2007,2026-11-07,Revathi,Chennai,Sunflower Oil 1L,2,145.50,true
+2008,2026-11-07,Karthik,Chennai,Basmati Rice 5kg,1,650.00,false
