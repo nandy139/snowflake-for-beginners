@@ -1,0 +1,13 @@
+review_id,order_id,review_date,customer_name,city,review_text
+1,1001,2026-11-03,Ravi,Hyderabad,"Rice quality is excellent, long grains and very fresh. Will order again."
+2,1002,2026-11-03,Priya,Chennai,"Dal was fine but delivery came two days late. Nobody informed me."
+3,1003,2026-11-04,Arjun,Bengaluru,"Oil price is higher than the supermarket near my house. Too costly."
+4,1004,2026-11-04,Meena,Pune,"The shop owner was very polite and helped me choose the right atta."
+5,1005,2026-11-05,Kiran,Hyderabad,"Sugar packet was torn when it arrived and half of it spilled in the bag."
+6,1006,2026-11-06,Fatima,Mumbai,"चाय पत्ती बहुत अच्छी थी, लेकिन डिलीवरी बहुत देर से आई।"
+7,1007,2026-11-05,Suresh,Chennai,"Milk is always fresh and the delivery boy comes on time every morning."
+8,1008,2026-11-06,Anjali,Delhi,"Good rice, fair price. Nothing special, nothing bad."
+9,1009,2026-11-07,Vikram,Bengaluru,"Bhai order 3 din late aaya, phone bhi nahi uthaya. Very bad experience."
+10,1010,2026-11-07,Lakshmi,Hyderabad,"Atta is good but the staff at the counter was rude when I asked for a bill."
+11,1011,2026-11-08,Rahul,Pune,"Great discount on oil this week. Best price in the area."
+12,1012,2026-11-08,Divya,Mumbai,"Delivery was quick, but the sugar had small stones in it."
