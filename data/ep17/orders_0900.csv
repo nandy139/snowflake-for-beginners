@@ -1,0 +1,5 @@
+order_id,order_date,customer_name,city,item,quantity,unit_price,is_paid
+2001,2026-12-14,Lakshmi,Hyderabad,Basmati Rice 5kg,1,640.00,true
+2002,2026-12-14,Arjun,Bengaluru,Toor Dal 1kg,2,165.00,true
+2003,2026-12-14,Fatima,Chennai,Sunflower Oil 1L,3,145.50,false
+2004,2026-12-14,Rohit,Pune,Masala Chai 250g,2,120.00,true

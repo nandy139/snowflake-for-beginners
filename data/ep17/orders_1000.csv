@@ -1,0 +1,6 @@
+order_id,order_date,customer_name,city,item,quantity,unit_price,is_paid
+2005,2026-12-14,Priya,Hyderabad,Atta 10kg,1,455.00,true
+2006,2026-12-14,Kiran,Vijayawada,Jaggery 1kg,2,90.00,true
+2007,2026-12-14,Meena,Mumbai,Ghee 500ml,1,330.00,false
+2008,2026-12-14,Sameer,Hyderabad,Eggs 12 pack,2,84.00,true
+2009,2026-12-14,Divya,Bengaluru,Coconut Oil 500ml,1,160.00,true

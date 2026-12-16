@@ -1,0 +1,4 @@
+order_id,order_date,customer_name,city,item,quantity,unit_price,is_paid
+2010,2026-12-14,Anil,Chennai,Sugar 1kg,2,48.00,true
+2011,2026-12-14,Sneha,Hyderabad,Poha 500g,3,42.00,false
+2012,2026-12-14,Ravi,Pune,Turmeric 200g,1,68.00,true

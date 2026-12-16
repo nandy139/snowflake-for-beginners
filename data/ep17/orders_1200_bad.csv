@@ -1,0 +1,4 @@
+order_id,order_date,customer_name,city,item,quantity,unit_price,is_paid
+2013,2026-12-14,Asha,Hyderabad,Milk 1L,five,66.00,true
+2014,2026-12-14,Imran,Mumbai,Bread,1,45.00,true
+2015,2026-12-14,Geetha,Chennai,Curd 400g,2,50.00,false
