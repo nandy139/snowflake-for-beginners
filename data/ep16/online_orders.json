@@ -1,0 +1,66 @@
+[
+  {
+    "order_id": 2001,
+    "order_time": "2026-12-01 09:15:00",
+    "status": "DELIVERED",
+    "customer": { "name": "Ravi", "city": "Hyderabad" },
+    "payment": { "mode": "UPI", "paid": true },
+    "items": [
+      { "name": "Basmati Rice 5kg", "qty": 1, "price": 650.00 },
+      { "name": "Toor Dal 1kg", "qty": 2, "price": 160.00 }
+    ]
+  },
+  {
+    "order_id": 2002,
+    "order_time": "2026-12-01 11:40:00",
+    "status": "DELIVERED",
+    "customer": { "name": "Priya", "city": "Chennai" },
+    "payment": { "mode": "COD", "paid": false },
+    "items": [
+      { "name": "Sunflower Oil 1L", "qty": 2, "price": 145.50 },
+      { "name": "Sugar 1kg", "qty": 1, "price": 48.00 }
+    ]
+  },
+  {
+    "order_id": 2003,
+    "order_time": "2026-12-02 08:05:00",
+    "status": "DELIVERED",
+    "customer": { "name": "Arjun", "city": "Bengaluru" },
+    "payment": { "mode": "UPI", "paid": true },
+    "coupon": "WELCOME50",
+    "items": [
+      { "name": "Atta 10kg", "qty": 1, "price": 420.00 }
+    ]
+  },
+  {
+    "order_id": 2004,
+    "order_time": "2026-12-02 18:30:00",
+    "status": "DELIVERED",
+    "customer": { "name": "Meena", "city": "Pune" },
+    "payment": { "mode": "CARD", "paid": true },
+    "items": [
+      { "name": "Tea Powder 500g", "qty": 1, "price": 280.00 },
+      { "name": "Milk 1L", "qty": 4, "price": 56.00 },
+      { "name": "Biscuits", "qty": 3, "price": 30.00 }
+    ]
+  },
+  {
+    "order_id": 2005,
+    "order_time": "2026-12-03 10:10:00",
+    "status": "DELIVERED",
+    "customer": { "name": "Kiran", "city": "Hyderabad" },
+    "payment": { "mode": "UPI", "paid": true },
+    "items": [
+      { "name": "Ghee 1L", "qty": 1, "price": 610.00 },
+      { "name": "Jaggery 1kg", "qty": 2, "price": 75.00 }
+    ]
+  },
+  {
+    "order_id": 2006,
+    "order_time": "2026-12-03 19:45:00",
+    "status": "CANCELLED",
+    "customer": { "name": "Sana", "city": "Mumbai" },
+    "payment": { "mode": "COD", "paid": false },
+    "items": []
+  }
+]
