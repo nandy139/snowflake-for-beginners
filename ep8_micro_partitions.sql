@@ -5,9 +5,9 @@
    Runs on a free trial: role ACCOUNTADMIN, warehouse COMPUTE_WH (X-Small).
    Uses the SNOWFLAKE_BEGINNERS database from Ep 6 (created here if missing).
 
-   No files needed: we generate 100 million made-up kirana orders.
-   Cost: small. Part 1 builds two big tables on a SMALL warehouse for a few
-   minutes (roughly 0.1-0.2 credits). Everything after runs on X-Small.
+   No files needed: we generate 1 billion made-up kirana orders
+   (as in the video). Cost: small. Part 1 builds two big tables on X-Small
+   in about 2-4 minutes each (roughly 0.1 credits in all).
    ===================================================================== */
 
 
@@ -29,12 +29,12 @@ ALTER SESSION UNSET USE_CACHED_RESULT;
    1. BUILD the two big tables (takes a few minutes, only once)
    --------------------------------------------------------------------- */
 
--- A bigger cook for a few minutes, so the build is quick (Ep 3)
-ALTER WAREHOUSE COMPUTE_WH SET WAREHOUSE_SIZE = 'SMALL';
+-- The smallest cook is enough (in the video: 2 min 11 s and ~3 min)
+ALTER WAREHOUSE COMPUTE_WH SET WAREHOUSE_SIZE = 'XSMALL';
 
 -- PROVES (later): data saved in date order = "the tidy office".
 -- Each micro-partition ends up holding a narrow range of dates.
--- Dates run from 2020-01-01 to 2026-11-29 (2,526 days, ~40,000 orders a day).
+-- Dates run from 2020-01-01 to 2026-11-29 (2,526 days, ~400,000 orders a day).
 -- Expected: "Table ORDERS_BIG successfully created." (1-3 minutes)
 CREATE OR REPLACE TABLE ORDERS_BIG AS
 SELECT
@@ -48,7 +48,7 @@ SELECT
         [UNIFORM(0, 5, RANDOM())]::VARCHAR                        AS item,
     UNIFORM(1, 5, RANDOM())                                       AS quantity,
     UNIFORM(40, 700, RANDOM())                                    AS unit_price
-FROM TABLE(GENERATOR(ROWCOUNT => 100000000))
+FROM TABLE(GENERATOR(ROWCOUNT => 1000000000))   -- 1 BILLION RECORDS
 ORDER BY order_date;
 
 -- PROVES (later): the same rows in random order = "the careless office".
@@ -65,7 +65,7 @@ ALTER WAREHOUSE COMPUTE_WH SET WAREHOUSE_SIZE = 'XSMALL' AUTO_SUSPEND = 60;
 /* ---------------------------------------------------------------------
    2. Where we are, and how big the table is
    PROVES: we have a "big shop" - far too big for one micro-partition
-   Expected: 100000000
+   Expected: 1000000000
    --------------------------------------------------------------------- */
 USE ROLE ACCOUNTADMIN;
 USE WAREHOUSE COMPUTE_WH;
@@ -87,7 +87,7 @@ ALTER SESSION SET USE_CACHED_RESULT = FALSE;
    4. The tidy office: filter on order_date
    PROVES: pruning - Snowflake reads each micro-partition's min/max
    order_date and skips every partition that cannot hold 2026-11-01
-   Expected: one row, about 40,000 orders (exact number is random)
+   Expected: one row, about 396,000 orders (exact number is random)
    --------------------------------------------------------------------- */
 SELECT COUNT(*)                     AS orders,
        SUM(quantity * unit_price)   AS sales_rupees
@@ -97,7 +97,7 @@ WHERE order_date = '2026-11-01';
 -- How many micro-partitions did that query open?
 -- Run this straight after the query above (it reads the LAST query).
 -- Expected: PARTITIONS_SCANNED = 1 or 2, PARTITIONS_TOTAL = the whole
--- table (often 100-200; your number may differ, that's fine)
+-- table (88 in the video; your number may differ, that's fine)
 SELECT operator_statistics:pruning:partitions_scanned::INT AS partitions_scanned,
        operator_statistics:pruning:partitions_total::INT   AS partitions_total
 FROM TABLE(GET_QUERY_OPERATOR_STATS(LAST_QUERY_ID()))
@@ -113,7 +113,7 @@ WHERE operator_type = 'TableScan';
    5. No pruning possible: filter on city
    PROVES: pruning only helps when the tags can rule a box out. Every
    partition contains Hyderabad, so every min/max range says "maybe".
-   Expected: one row, about 12.5 million orders
+   Expected: one row, about 125 million orders
    --------------------------------------------------------------------- */
 SELECT COUNT(*)                     AS orders,
        SUM(quantity * unit_price)   AS sales_rupees
@@ -129,7 +129,7 @@ WHERE operator_type = 'TableScan';
 
 /* ---------------------------------------------------------------------
    6. The careless office: same date filter, shuffled table
-   PROVES: order matters. Same 100M rows, same query, but every partition
+   PROVES: order matters. Same 1 billion rows, same query, but every partition
    now spans 2020-2026, so nothing can be skipped.
    Expected: the SAME orders and sales_rupees as step 4
    --------------------------------------------------------------------- */
@@ -138,7 +138,8 @@ SELECT COUNT(*)                     AS orders,
 FROM ORDERS_SHUFFLED
 WHERE order_date = '2026-11-01';
 
--- Expected: PARTITIONS_SCANNED = PARTITIONS_TOTAL (or very close to it)
+-- Expected: PARTITIONS_SCANNED = PARTITIONS_TOTAL (231 of 231 in the video: the shuffled copy
+-- compresses less well, so it needs more micro-partitions)
 SELECT operator_statistics:pruning:partitions_scanned::INT AS partitions_scanned,
        operator_statistics:pruning:partitions_total::INT   AS partitions_total
 FROM TABLE(GET_QUERY_OPERATOR_STATS(LAST_QUERY_ID()))
@@ -164,13 +165,13 @@ DESCRIBE TABLE ORDERS_BIG;
        ORDERS_BIG was built without ORDER BY order_date, or you queried
        ORDERS_SHUFFLED. Re-run the CREATE for ORDERS_BIG in step 1.
    - PARTITIONS_TOTAL is very small (like 1-5)
-       The table is too small to show pruning. Check COUNT(*) is 100M.
+       The table is too small to show pruning. Check COUNT(*) is 1 billion.
    - "No active warehouse selected in the current session"
        Run USE WAREHOUSE COMPUTE_WH;
    - "Object 'ORDERS_BIG' does not exist or not authorized"
        Wrong schema. Run USE SCHEMA SNOWFLAKE_BEGINNERS.SHOP;
    - The CREATE in step 1 runs for a long time
-       Check the warehouse is SMALL (not left on X-Small); don't go
+       2-4 minutes on X-Small is normal for 1 billion rows. Don't go
        bigger than SMALL on a trial.
    --------------------------------------------------------------------- */
 
