@@ -79,9 +79,9 @@ SELECT SYSTEM$CLUSTERING_INFORMATION('ORDERS', '(order_date)');
 /* ---------------------------------------------------------------------
    3. A big, badly mixed table (shop two: every bill in a random box)
    PROVES: when dates arrive mixed up, every micro-partition holds every date
-   100 million rows, dates picked at random across 2025-01-01 .. 2026-12-31.
-   Time: about 1-3 minutes on SMALL (it varies by account).
-   If it is too slow, change 100000000 to 50000000. The lesson is the same,
+   1 billion rows, dates picked at random across 2025-01-01 .. 2026-12-31.
+   Time: about 1 minute on SMALL in the video (it varies by account).
+   If it is too slow, change 1000000000 to 100000000. The lesson is the same,
    with fewer partitions.
    Expected: "Table BIG_ORDERS successfully created."
    --------------------------------------------------------------------- */
@@ -102,11 +102,11 @@ SELECT
     UNIFORM(1, 10, RANDOM())                                              AS quantity,
     (UNIFORM(2000, 65000, RANDOM()) / 100)::NUMBER(10,2)                  AS unit_price,
     UNIFORM(1, 100, RANDOM()) > 15                                        AS is_paid
-FROM TABLE(GENERATOR(ROWCOUNT => 100000000));
+FROM TABLE(GENERATOR(ROWCOUNT => 1000000000));   -- 1 BILLION ROWS
 
 ALTER WAREHOUSE COMPUTE_WH SET WAREHOUSE_SIZE = 'XSMALL';
 
-SELECT COUNT(*) FROM BIG_ORDERS;             -- Expected: 100000000
+SELECT COUNT(*) FROM BIG_ORDERS;             -- Expected: 1000000000
 
 
 /* ---------------------------------------------------------------------
@@ -158,7 +158,7 @@ SELECT SYSTEM$ESTIMATE_AUTOMATIC_CLUSTERING_COSTS('BIG_ORDERS', '(order_date)');
    7. Sort it ourselves, once (shop one: one month per box)
    PROVES: the same data, stored in date order, prunes far better
    This is a normal query on our own warehouse, not Automatic Clustering.
-   Time: about 1-3 minutes on SMALL.
+   Time: about 2 minutes on SMALL in the video (it varies by account).
    Expected: "Table BIG_ORDERS_SORTED successfully created."
    --------------------------------------------------------------------- */
 ALTER WAREHOUSE COMPUTE_WH SET WAREHOUSE_SIZE = 'SMALL';
@@ -244,7 +244,7 @@ FROM TABLE(INFORMATION_SCHEMA.AUTOMATIC_CLUSTERING_HISTORY(
        points at the last query you ran; if you ran something in
        between, use the query ID from Query History instead.
    - Step 3 or 7 is very slow
-       Check the warehouse is SMALL, or use 50,000,000 rows.
+       Check the warehouse is SMALL, or use 100,000,000 rows.
    - Forgot to run SUSPEND RECLUSTER / DROP CLUSTERING KEY
        Run them now, or just run the cleanup below. Dropping the table
        stops any clustering cost.
