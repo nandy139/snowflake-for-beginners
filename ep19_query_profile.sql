@@ -85,15 +85,96 @@ LEFT JOIN CITY_OFFERS c
 GROUP BY o.CITY
 ORDER BY NET_SALES DESC;
 
--- FIXED: join on city AND item. 50M rows in, 50M rows out.
+-- ---------------------------------------------------------------------
+-- Worked example: one order, three offers
+-- ---------------------------------------------------------------------
+
+-- ORDERS_HISTORY
+-- +----------+-----------+------+----------+------------+
+-- | ORDER_ID | CITY      | ITEM | QUANTITY | UNIT_PRICE |
+-- +----------+-----------+------+----------+------------+
+-- | 101      | Hyderabad | Rice |    2     |    100     |
+-- +----------+-----------+------+----------+------------+
+
+-- CITY_OFFERS
+-- +-----------+------+--------------+
+-- | CITY      | ITEM | DISCOUNT_PCT |
+-- +-----------+------+--------------+
+-- | Hyderabad | Rice |      5       |
+-- | Hyderabad | Tea  |     10       |
+-- | Hyderabad | Oil  |      8       |
+-- +-----------+------+--------------+
+
+-- Order Value = 2 x 100 = Rs. 200
+
+-- ---------------------------------------------------------------------
+-- CASE 1 : JOIN USING CITY ONLY
+-- ---------------------------------------------------------------------
+
+--                     Order 101
+--                   Hyderabad, Rice
+--                       Rs. 200
+--                          |
+--              +-----------+-----------+
+--              |           |           |
+--              v           v           v
+--            Rice         Tea         Oil
+--             5%          10%          8%
+--              |           |           |
+--              v           v           v
+--           Rs.190      Rs.180      Rs.184
+--              |           |           |
+--              +-----------+-----------+
+--                          |
+--                          v
+--                  NET_SALES = Rs.554
+--                     (Incorrect)
+
+
+-- ---------------------------------------------------------------------
+-- CASE 2 : JOIN USING CITY AND ITEM
+-- ---------------------------------------------------------------------
+
+--                     Order 101
+--                   Hyderabad, Rice
+--                       Rs. 200
+--                          |
+--                          v
+--                        Rice
+--                         5%
+--                          |
+--                          v
+--                  NET_SALES = Rs.190
+--                      (Correct)
+
 SELECT o.CITY,
-       SUM(o.QUANTITY * o.UNIT_PRICE * (1 - COALESCE(c.DISCOUNT_PCT,0)/100)) AS NET_SALES
+       SUM(o.QUANTITY * o.UNIT_PRICE *
+           (1 - COALESCE(c.DISCOUNT_PCT,0)/100)) AS NET_SALES
 FROM ORDERS_HISTORY o
 LEFT JOIN CITY_OFFERS c
-  ON o.CITY = c.CITY
- AND o.ITEM = c.ITEM
+    ON o.CITY = c.CITY
+   AND o.ITEM = c.ITEM
 GROUP BY o.CITY
 ORDER BY NET_SALES DESC;
+
+-- ---------------------------------------------------------------------
+-- QUERY PROFILE COMPARISON
+-- ---------------------------------------------------------------------
+
+--                INCORRECT JOIN       CORRECT JOIN
+--
+-- Orders            50 Million          50 Million
+--                       |                   |
+--                       v                   v
+-- Join Condition    CITY ONLY          CITY + ITEM
+--                       |                   |
+--                       v                   v
+-- Join Output      150 Million          50 Million
+--                       |                   |
+--                       v                   v
+-- GROUP BY           6 Rows               6 Rows
+
+
 
 -- ---------------------------------------------------------------------
 -- 4. SUSPECT 2: pruning
@@ -110,9 +191,6 @@ SELECT ORDER_DATE, CITY, ITEM, QUANTITY, UNIT_PRICE
 FROM ORDERS_HISTORY
 WHERE CUSTOMER_NAME = 'CUST_42';
 
--- Save this query's ID for step 6 (run right after the query above)
-SET SLOW_QID = LAST_QUERY_ID();
-SELECT $SLOW_QID;
 
 -- ---------------------------------------------------------------------
 -- 5. OPTIONAL, SUSPECT 3: spilling
@@ -120,44 +198,215 @@ SELECT $SLOW_QID;
 --    storage" under Statistics. It may not spill on every
 --    account; if not, skip it.
 -- ---------------------------------------------------------------------
--- SELECT CUSTOMER_NAME, ORDER_ID,
---        ROW_NUMBER() OVER (PARTITION BY CUSTOMER_NAME ORDER BY ORDER_DATE, ORDER_ID) AS NTH_ORDER
--- FROM ORDERS_HISTORY
--- ORDER BY CUSTOMER_NAME, NTH_ORDER;
+-- Every warehouse has a limited amount of memory. When a query requires more memory
+-- than what's available, Snowflake temporarily moves intermediate data to local disk.
+-- If further space is required, it can use remote storage. This process is called spilling,
+-- and it can slow down query execution.
+
+-- We can identify this in Query Profile under Bytes spilled to local storage and Bytes
+-- spilled to remote storage.
+
+ SELECT CUSTOMER_NAME, ORDER_ID,
+        ROW_NUMBER() OVER (PARTITION BY CUSTOMER_NAME ORDER BY ORDER_DATE, ORDER_ID) AS NTH_ORDER
+ FROM ORDERS_HISTORY
+ ORDER BY CUSTOMER_NAME, NTH_ORDER;
 
 -- ---------------------------------------------------------------------
 -- 6. Query Acceleration Service (Enterprise edition or higher)
 -- ---------------------------------------------------------------------
--- 6a. Would acceleration help the slow customer search? (free to run)
-SELECT PARSE_JSON(SYSTEM$ESTIMATE_QUERY_ACCELERATION($SLOW_QID)) AS QAS_ESTIMATE;
---   status "eligible"   : originalQueryTime + estimatedQueryTimes per scale factor
---   status "ineligible" : ineligibleReason, e.g. NO_LARGE_ENOUGH_SCAN
---   50M rows may be too small to qualify. Then you will see "ineligible",
---   and that is a useful answer too: acceleration would not help here.
 
--- 6b. Is QAS already on? (Snowflake docs: on by default only for NEWLY created
---     Gen2 or multi-cluster warehouses, with scale factor 2. EP19_WH is a standard
---     X-Small warehouse, so expect enable_query_acceleration = false here.)
+-- Query Acceleration Service provides additional computing
+-- resources to improve the performance of eligible queries.
+
+-- Example:
+-- Our Kirana Store has 5 crore orders.
+-- We want to find orders placed by a single customer.
+
+-- Without Query Acceleration
+--
+--          X-SMALL Warehouse
+--                  |
+--                  v
+--          Scan Orders Table
+--                  |
+--                  v
+--           Customer Orders
+
+
+-- With Query Acceleration
+--
+--          X-SMALL Warehouse
+--                  |
+--        +---------+---------+
+--        |                   |
+--        v                   v
+--    Warehouse          Additional
+--     Compute       Serverless Compute
+--        |                   |
+--        +---------+---------+
+--                  |
+--                  v
+--           Customer Orders
+
+
+-- ---------------------------------------------------------------------
+-- QUERY ACCELERATION SERVICE (QAS)
+-- ---------------------------------------------------------------------
+
+-- Example: Scanning 10,000 Micro-partitions
+
+-- WITHOUT QUERY ACCELERATION
+--
+--              10,000 Micro-partitions
+--                         |
+--                         v
+--                X-SMALL Warehouse
+--                         |
+--                         v
+--                    Final Result
+--
+--              Execution Time: 60 seconds
+
+
+-- WITH QUERY ACCELERATION
+--
+--              10,000 Micro-partitions
+--                         |
+--          +--------------+--------------+
+--          |              |              |
+--          v              v              v
+--      X-SMALL       Serverless     Serverless
+--      Warehouse       Compute        Compute
+--          |              |              |
+--     4,000 MPs       3,000 MPs      3,000 MPs
+--          |              |              |
+--          +--------------+--------------+
+--                         |
+--                         v
+--                    Final Result
+--
+--              Execution Time: 25 seconds
+
+-- MP = Micro-partition
+-- Numbers and execution times are illustrative.
+
+
+-- ---------------------------------------------------------------------
+-- HOW DOES SNOWFLAKE IDENTIFY ELIGIBLE QUERIES?
+-- ---------------------------------------------------------------------
+
+-- 1. Number of micro-partitions to scan
+-- 2. Filter selectivity
+-- 3. Possibility of parallel processing
+-- 4. Existing warehouse size
+-- 5. Expected performance improvement
+
+
+-- ---------------------------------------------------------------------
+-- QAS configuration: this enables acceleration before step 6.1
+-- ---------------------------------------------------------------------
+
+ALTER WAREHOUSE EP19_WH SET
+    ENABLE_QUERY_ACCELERATION = TRUE
+    QUERY_ACCELERATION_MAX_SCALE_FACTOR = 2;
+
+-- Scale Factor 2 = Up to 2x additional compute resources
+-- Additional serverless compute is billed separately.
+-- QAS requires Enterprise Edition or higher.
+
+-- ---------------------------------------------------------------------
+-- 6.1 Check Query Acceleration settings
+-- ---------------------------------------------------------------------
+
 SHOW WAREHOUSES LIKE 'EP19_WH';
 
--- 6c. Turn it on, with a small limit
-ALTER WAREHOUSE EP19_WH SET
-  ENABLE_QUERY_ACCELERATION = TRUE
-  QUERY_ACCELERATION_MAX_SCALE_FACTOR = 2;    -- default is 8 when you turn it on yourself
+-- ENABLE_QUERY_ACCELERATION
+-- TRUE  = Enabled
+-- FALSE = Disabled
 
--- 6d. Re-run the slow query, then Query Profile > Profile Overview >
---     Query Acceleration: "Partitions scanned by service",
---     "Scans selected for acceleration"
-SELECT ORDER_DATE, CITY, ITEM, QUANTITY, UNIT_PRICE
+
+-- ---------------------------------------------------------------------
+-- 6.2 Execute a customer search
+-- ---------------------------------------------------------------------
+
+SELECT ORDER_DATE,
+       CITY,
+       ITEM,
+       QUANTITY,
+       UNIT_PRICE
 FROM ORDERS_HISTORY
 WHERE CUSTOMER_NAME = 'CUST_42';
 
--- 6e. (Optional) Which past queries would benefit?
---     ACCOUNT_USAGE views can lag by a few hours.
--- SELECT query_id, warehouse_name, eligible_query_acceleration_time, upper_limit_scale_factor
--- FROM SNOWFLAKE.ACCOUNT_USAGE.QUERY_ACCELERATION_ELIGIBLE
--- ORDER BY eligible_query_acceleration_time DESC
--- LIMIT 10;
+-- Store the previous query ID
+
+SET SLOW_QID = LAST_QUERY_ID();
+
+SELECT $SLOW_QID;
+
+
+-- ---------------------------------------------------------------------
+-- 6.3 Check Query Acceleration eligibility
+-- ---------------------------------------------------------------------
+
+SELECT PARSE_JSON(
+    SYSTEM$ESTIMATE_QUERY_ACCELERATION($SLOW_QID)
+) AS QAS_ESTIMATE;
+
+-- ELIGIBLE
+-- Snowflake estimates that additional compute may help.
+
+-- INELIGIBLE
+-- The query does not qualify for acceleration.
+
+-- Example:
+-- NO_LARGE_ENOUGH_SCAN
+-- The query does not scan enough data to qualify.
+
+
+-- ---------------------------------------------------------------------
+-- 6.4 Enable Query Acceleration
+-- Optional | Enterprise Edition or higher
+-- Additional compute charges apply when used.
+-- ---------------------------------------------------------------------
+
+ALTER WAREHOUSE EP19_WH SET
+    ENABLE_QUERY_ACCELERATION = TRUE
+    QUERY_ACCELERATION_MAX_SCALE_FACTOR = 2;
+
+-- Scale Factor = Maximum additional computing resources
+
+-- 1 = Up to 1x warehouse size
+-- 2 = Up to 2x warehouse size
+-- 4 = Up to 4x warehouse size
+-- 8 = Up to 8x warehouse size
+
+-- Scale Factor 2 does not guarantee 2x faster execution.
+
+
+-- ---------------------------------------------------------------------
+-- 6.5 Execute the same query again
+-- ---------------------------------------------------------------------
+
+SELECT ORDER_DATE,
+       CITY,
+       ITEM,
+       QUANTITY,
+       UNIT_PRICE
+FROM ORDERS_HISTORY
+WHERE CUSTOMER_NAME = 'CUST_42';
+
+-- Query Profile > Profile Overview > Query Acceleration
+
+-- Partitions scanned by service
+-- Scans selected for acceleration
+
+
+-- ---------------------------------------------------------------------
+-- 6.6 Disable Query Acceleration
+-- ---------------------------------------------------------------------
+
+ALTER WAREHOUSE EP19_WH SET
+    ENABLE_QUERY_ACCELERATION = FALSE;
 
 -- ---------------------------------------------------------------------
 -- 7. Clean up so nothing keeps costing
@@ -166,6 +415,5 @@ ALTER WAREHOUSE EP19_WH SET ENABLE_QUERY_ACCELERATION = FALSE;
 ALTER SESSION UNSET USE_CACHED_RESULT;
 USE WAREHOUSE COMPUTE_WH;            -- or your own default warehouse
 DROP WAREHOUSE IF EXISTS EP19_WH;
--- Done practising? Remove the two tables as well:
--- DROP TABLE IF EXISTS ORDERS_HISTORY;
--- DROP TABLE IF EXISTS CITY_OFFERS;
+-- ORDERS_HISTORY and CITY_OFFERS are kept on purpose for later episodes.
+-- ORDERS_BIG (Ep 8/9) is never touched by this script.
